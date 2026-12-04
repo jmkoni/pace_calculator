@@ -1,12 +1,11 @@
 #!/usr/bin/env ruby
 require "pathname"
 
-APP_ROOT = Pathname.new File.expand_path('../../',  __FILE__)
+APP_ROOT = Pathname.new File.expand_path("../../", __FILE__)
 Dir.chdir APP_ROOT do
   puts "== Installing dependencies =="
   system "gem install bundler --conservative"
   system "bundle check || bundle install"
 
-  puts "== starting server =="
-  system "puma"
+  puts "\nDone. Start the server with: bundle exec rackup"
 end
