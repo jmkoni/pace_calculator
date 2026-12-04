@@ -1,0 +1,33 @@
+<div id="<%= activity.key %>" class="tabcontent"<%= " hidden" unless active %>>
+  <form action="/pace" method="get">
+    <input type="hidden" name="activity" value="<%= activity.key %>">
+
+    <div class="field">
+      <span class="label">Pace:</span>
+      <%== erb :_number_input, layout: false, locals: {form: form, name: "pace_minutes", label: "Pace minutes"} %> min
+      <%== erb :_number_input, layout: false, locals: {form: form, name: "pace_seconds", label: "Pace seconds"} %> sec per
+      <% if activity.pace_lengths.one? %>
+        <input type="hidden" name="pace_length" value="<%= activity.pace_lengths.first %>">
+        <%= Unit.fetch(activity.pace_lengths.first).singular %>
+      <% else %>
+        <%== erb :_unit_select, layout: false, locals: {form: form, name: "pace_length", label: "Pace unit", units: activity.pace_lengths} %>
+      <% end %>
+    </div>
+    <button type="submit" name="calculate" value="pace">Calculate Pace</button>
+
+    <div class="field">
+      <span class="label">Distance:</span>
+      <%== erb :_number_input, layout: false, locals: {form: form, name: "distance", label: "Distance"} %>
+      <%== erb :_unit_select, layout: false, locals: {form: form, name: "distance_length", label: "Distance unit", units: Unit::DISTANCES} %>
+    </div>
+    <button type="submit" name="calculate" value="distance">Calculate Distance</button>
+
+    <div class="field">
+      <span class="label">Time:</span>
+      <%== erb :_number_input, layout: false, locals: {form: form, name: "time_hours", label: "Hours"} %> hr
+      <%== erb :_number_input, layout: false, locals: {form: form, name: "time_minutes", label: "Minutes"} %> min
+      <%== erb :_number_input, layout: false, locals: {form: form, name: "time_seconds", label: "Seconds"} %> sec
+    </div>
+    <button type="submit" name="calculate" value="time">Calculate Time</button>
+  </form>
+</div>
