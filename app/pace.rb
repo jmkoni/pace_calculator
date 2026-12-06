@@ -1,108 +1,88 @@
 # frozen_string_literal: true
 
+# Holds a workout's inputs; each subclass calculates the missing one and describes the result.
 class Pace
-  attr_reader :type
-  attr_reader :activity
-  attr_reader :distance
-  attr_reader :distance_length
-  attr_reader :pace_length
-  attr_reader :pace_minutes
-  attr_reader :pace_seconds
-  attr_reader :time_hours
-  attr_reader :time_minutes
-  attr_reader :time_seconds
+  def self.calculate(type, **inputs)
+    CALCULATIONS.fetch(type).new(**inputs)
+  end
 
-  def initialize(type:, activity:, distance: nil, pace_length: nil,
-    distance_length: nil, pace_minutes: nil, pace_seconds: nil,
-    time_hours: nil, time_minutes: nil, time_seconds: nil)
-    @type = type
+  def initialize(activity:, pace_length:, distance_length:, distance: nil,
+    pace_minutes: nil, pace_seconds: nil, time_hours: nil, time_minutes: nil, time_seconds: nil)
     @activity = activity
-    @distance = distance.to_f
-    @pace_minutes = pace_minutes.to_i
-    @pace_seconds = pace_seconds.to_i
     @pace_length = pace_length
     @distance_length = distance_length
-    @time_hours = time_hours.to_i
-    @time_minutes = time_minutes.to_i
-    @time_seconds = time_seconds.to_i
-    if type == "pace"
-      calculate_pace
-    elsif type == "time"
-      calculate_time
-    else
-      calculate_distance
-    end
-  end
-
-  def print_pace
-    "To #{activity} #{@distance} #{@pace_length} in " \
-      "#{time(@time_hours, @time_minutes, @time_seconds)}, " \
-      "you need a pace of #{pace(@pace_minutes, @pace_seconds, @pace_length)}."
-  end
-
-  def print_time
-    "If you #{activity} #{@distance} #{@distance_length} with " \
-      "a pace of #{pace(@pace_minutes, @pace_seconds, @pace_length)}, " \
-      "you'll finish in #{time(@time_hours, @time_minutes, @time_seconds)}."
-  end
-
-  def print_distance
-    "If you #{activity} a pace of " \
-      "#{pace(@pace_minutes, @pace_seconds, @pace_length)}" \
-      " for #{time(@time_hours, @time_minutes, @time_seconds)}, " \
-      "you will go #{pluralize(distance, distance_length)}."
+    @distance = distance.to_f
+    @pace_in_seconds = ConverterService.convert_to_seconds(0, pace_minutes.to_f, pace_seconds.to_f)
+    @time_in_seconds = ConverterService.convert_to_seconds(time_hours.to_f, time_minutes.to_f, time_seconds.to_f)
   end
 
   private
 
-  def pluralize(number, text)
-    text = (number > 1.0) ? text + "s" : text
-    "#{number} #{text}"
+  attr_reader :activity, :pace_length, :distance_length, :distance, :pace_in_seconds, :time_in_seconds
+
+  def distance_in_pace_lengths
+    ConverterService.convert_length(distance, distance_length, pace_length)
   end
 
-  def calculate_pace
-    distance_in_pace_length = ConverterService.convert_length(@distance,
-      @distance_length,
-      @pace_length)
-    time_in_seconds = ConverterService.convert_to_seconds(@time_hours,
-      @time_minutes,
-      @time_seconds)
-    pace_in_seconds = time_in_seconds / distance_in_pace_length
-    @pace_minutes = pace_in_seconds.to_i / 60
-    @pace_seconds = pace_in_seconds.to_i % 60
+  def distance_text
+    number = display_number(distance)
+    unit = Unit.fetch(distance_length)
+    "#{number} #{(number == 1) ? unit.singular : unit.plural}"
   end
 
-  def calculate_time
-    pace_in_seconds = ConverterService.convert_to_seconds(0,
-      @pace_minutes,
-      @pace_seconds)
-    distance_in_pace_length = ConverterService.convert_length(@distance,
-      @distance_length,
-      @pace_length)
-    time_in_seconds = pace_in_seconds * distance_in_pace_length
-    @time_hours = time_in_seconds.to_i / 60 / 60
-    @time_minutes = time_in_seconds.to_i / 60 - (@time_hours * 60)
-    @time_seconds = time_in_seconds.to_i % 60
+  def pace_text
+    minutes, seconds = pace_in_seconds.round.divmod(60)
+    format("%d:%02d/%s", minutes, seconds, pace_length)
   end
 
-  def calculate_distance
-    time_in_seconds = ConverterService.convert_to_seconds(@time_hours,
-      @time_minutes,
-      @time_seconds)
-    pace_in_seconds = ConverterService.convert_to_seconds(0,
-      @pace_minutes,
-      @pace_seconds)
-    distance_unconverted = (time_in_seconds / pace_in_seconds)
-    @distance = ConverterService.convert_length(distance_unconverted,
-      @pace_length,
-      @distance_length).round(2)
+  def time_text
+    minutes, seconds = time_in_seconds.round.divmod(60)
+    hours, minutes = minutes.divmod(60)
+    format("%d:%02d:%02d", hours, minutes, seconds)
   end
 
-  def pace(minutes, seconds, pace_length)
-    "#{minutes}:#{format("%02d", seconds)}/#{pace_length}"
+  def display_number(number)
+    rounded = number.round(2)
+    (rounded == rounded.to_i) ? rounded.to_i : rounded
   end
 
-  def time(hours, minutes, seconds)
-    "#{hours}:#{format("%02d", minutes)}:#{format("%02d", seconds)}"
+  class PaceCalculation < Pace
+    def initialize(**)
+      super
+      @pace_in_seconds = time_in_seconds / distance_in_pace_lengths
+    end
+
+    def to_s
+      "To #{activity} #{distance_text} in #{time_text}, you need a pace of #{pace_text}."
+    end
   end
+
+  class TimeCalculation < Pace
+    def initialize(**)
+      super
+      @time_in_seconds = pace_in_seconds * distance_in_pace_lengths
+    end
+
+    def to_s
+      "If you #{activity} #{distance_text} with a pace of #{pace_text}, you'll finish in #{time_text}."
+    end
+  end
+
+  class DistanceCalculation < Pace
+    def initialize(**)
+      super
+      pace_lengths_covered = time_in_seconds.fdiv(pace_in_seconds)
+      @distance = ConverterService.convert_length(pace_lengths_covered, pace_length, distance_length)
+    end
+
+    def to_s
+      "If you #{activity} at a pace of #{pace_text} for #{time_text}, you will go #{distance_text}."
+    end
+  end
+
+  CALCULATIONS = {
+    "pace" => PaceCalculation,
+    "time" => TimeCalculation,
+    "distance" => DistanceCalculation
+  }.freeze
 end

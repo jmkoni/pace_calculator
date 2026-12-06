@@ -1,14 +1,16 @@
 source "https://rubygems.org"
 
-ruby "3.3.4"
+ruby "3.4.10"
 
 gem "sinatra"
+gem "erubi"
 gem "puma"
+gem "rackup"
 gem "rake"
-gem "standard"
 
 group :development, :test do
   gem "pry"
+  gem "standard"
 end
 
 group :test do

@@ -10,16 +10,24 @@ This application is hosted on Heroku as [pacecal](http://pacecal.herokuapp.com).
 
 ### How to run
 
-Using whatever version manager you prefer, install Ruby 3.3.4 and run:
+Using whatever version manager you prefer, install Ruby 3.4.10 and run:
 
 ``` sh
 bin/setup
+bundle exec rackup
 ```
+
+Then open http://localhost:9292.
 
 ### Tests
 
-There are some tests. And there are some skipped tests due to bugs! I welcome contributions.
+Run the tests and the linter with:
+
+``` sh
+bundle exec rake
+bundle exec standardrb
+```
 
 ### How to contribute
 
-Fork this repo and submit a PR against master when you are ready!
+Fork this repo and submit a PR against main when you are ready!

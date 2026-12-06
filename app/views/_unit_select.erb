@@ -1,0 +1,5 @@
+<select name="<%= name %>" aria-label="<%= label %>">
+  <% units.each do |key| %>
+    <option value="<%= key %>"<%= " selected" if form[name] == key %>><%= Unit.fetch(key).singular %></option>
+  <% end %>
+</select>
